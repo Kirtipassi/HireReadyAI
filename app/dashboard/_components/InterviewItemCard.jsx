@@ -1,9 +1,8 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
-import { db } from "@/utils/db";
-import { eq } from "drizzle-orm";
-import { MockInterview } from "@/utils/schema";
 import { Trash } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,7 +20,8 @@ const InterviewItemCard = ({ interview }) => {
 
   const onDelete = async () => {
     try {
-      await db.delete(MockInterview).where(eq(MockInterview.mockId, interview?.mockId));
+      const response = await fetch(`/api/interviews/${interview?.mockId}`, { method: 'DELETE' });
+      if (!response.ok) throw new Error('Delete failed');
       
       // Close dialog and show success toast
       setIsDialogOpen(false);
@@ -51,7 +51,7 @@ const InterviewItemCard = ({ interview }) => {
       <div>
         <h2 className="font-bold text-primary">{interview?.jobPosition}</h2>
         <h2 className="text-sm text-gray-500">Experience: {interview?.jobExperience} Year(s)</h2>
-        <h2 className="text-sm text-gray-500">Created At: {interview?.createdAt}</h2>
+        <h2 className="text-sm text-gray-500">Created At: {new Date(interview?.createdAt).toLocaleDateString('en-GB').replaceAll('/', '-')}</h2>
       </div>
 
       <div className="flex justify-between gap-5 mt-2">

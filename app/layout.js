@@ -4,7 +4,6 @@ import { ClerkProvider } from '@clerk/nextjs';
 import { Toaster } from "@/components/ui/sonner";
 import Footer from "./dashboard/_components/Footer";
 import Header from "./dashboard/_components/Header";
-import { OpenGraph } from 'next/dist/lib/metadata/types/opengraph-types';
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -75,11 +74,6 @@ export const metadata = {
       'max-image-preview': 'large',
       'max-snippet': -1
     }
-  },
-  
-  verification: {
-    google: 'your-google-site-verification-code',
-    // Add other verification codes as needed
   }
 };
 

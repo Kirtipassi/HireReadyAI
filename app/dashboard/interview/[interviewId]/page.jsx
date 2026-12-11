@@ -1,8 +1,5 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { db } from "@/utils/db";
-import { MockInterview } from "@/utils/schema";
-import { eq } from "drizzle-orm";
 import { Lightbulb, WebcamIcon } from "lucide-react";
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
@@ -19,13 +16,10 @@ function Interview({ params }) {
 
   const GetInterviewDetails = async () => {
     try {
-      const result = await db
-        .select()
-        .from(MockInterview)
-        .where(eq(MockInterview.mockId, params.interviewId));
-
-      if (result.length > 0) {
-        setInterviewData(result[0]);
+      const response = await fetch(`/api/interviews/${params.interviewId}`);
+      const result = await response.json();
+      if (response.ok) {
+        setInterviewData(result.interview);
       } else {
         toast.error("Interview details not found");
       }

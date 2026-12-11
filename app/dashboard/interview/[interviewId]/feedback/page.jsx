@@ -1,7 +1,4 @@
 "use client";
-import { db } from '@/utils/db';
-import { UserAnswer } from '@/utils/schema';
-import { eq } from 'drizzle-orm';
 import React, { useEffect, useState } from 'react';
 import {
   Collapsible,
@@ -31,10 +28,13 @@ const Feedback = ({ params }) => {
 
   const GetFeedback = async () => {
     setLoading(true);
-    const result = await db.select()
-      .from(UserAnswer)
-      .where(eq(UserAnswer.mockIdRef, params.interviewId))
-      .orderBy(UserAnswer.id);
+    const response = await fetch(`/api/interviews/${params.interviewId}/answers`);
+    const data = await response.json();
+    if (!response.ok) {
+      setLoading(false);
+      return;
+    }
+    const result = data.answers;
 
     setFeedbackList(result);
     setLoading(false);

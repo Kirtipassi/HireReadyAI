@@ -2,7 +2,6 @@
 import { Lightbulb, Volume2 } from 'lucide-react'
 import React from 'react'
 const QuestionsSection = ({mockInterviewQuestion,activeQuestionIndex}) => {
-  console.log("🚀 ~ file: QuestionsSection.jsx:4 ~ QuestionsSection ~ mockInterviewQuestion:", mockInterviewQuestion);
   const textToSpeach=(text)=>{
 if('speechSynthesis' in window){
     const speech = new SpeechSynthesisUtterance(text);
@@ -15,7 +14,7 @@ if('speechSynthesis' in window){
     <div className='p-5 border rounded-lg my-10'>
         <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5'>
             {mockInterviewQuestion && mockInterviewQuestion.map((question,index)=>(
-                <h2 className={`p-2 bg-secondary rounded-full text-xs md:text-sm text-center cursor-pointer ${activeQuestionIndex == index && 'bg-blue-700 text-white'}`}>Question #{index+1}</h2>
+                <h2 key={question.question} className={`p-2 bg-secondary rounded-full text-xs md:text-sm text-center cursor-pointer ${activeQuestionIndex == index && 'bg-blue-700 text-white'}`}>Question #{index+1}</h2>
             ))}
         </div>
             <h2 className='my-5 text-md md:text-lg'>

@@ -17,7 +17,6 @@ import InterviewList from './_components/InterviewList'
 
 function Dashboard() {
   const { user } = useUser();
-  const [interviewData, setInterviewData] = useState([]);
   const [isNewInterviewModalOpen, setIsNewInterviewModalOpen] = useState(false);
   const [statsCards, setStatsCards] = useState([
     {
@@ -38,21 +37,8 @@ function Dashboard() {
   ]);
 
   const fetchInterviews = async () => {
-    if (!user?.primaryEmailAddress?.emailAddress) {
-      toast.error("User email not found");
-      return;
-    }
-
     try {
-      const response = await fetch('/api/fetchUserData', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          userEmail: user.primaryEmailAddress.emailAddress
-        })
-      });
+      const response = await fetch('/api/fetchUserData', { method: 'POST' });
   
       if (!response.ok) {
         const errorData = await response.json();
@@ -61,19 +47,9 @@ function Dashboard() {
   
       const data = await response.json();
       
-      // Filter interviews specific to the current user's email
-      const userSpecificInterviews = data.userAnswers.filter(
-        interview => interview.userEmail === user.primaryEmailAddress.emailAddress
-      );
-
-      setInterviewData(userSpecificInterviews);
-
-      // Calculate and update stats
-      const totalInterviews = userSpecificInterviews.length;
-      const bestScore = totalInterviews > 0 
-        ? Math.max(...userSpecificInterviews.map(item => parseInt(item.rating || '0')))
-        : 0;
-      const improvementRate = calculateImprovementRate(userSpecificInterviews);
+      const totalInterviews = data.totalInterviews || 0;
+      const bestScore = data.bestScore;
+      const improvementRate = data.improvementRate || 0;
 
       setStatsCards([
         {
@@ -90,25 +66,10 @@ function Dashboard() {
         }
       ]);
 
-      if (totalInterviews > 0) {
-        toast.success(`Loaded ${totalInterviews} interview(s)`);
-      }
-
     } catch (error) {
       console.error('Error fetching interviews:', error);
       toast.error(error.message || 'Failed to fetch interviews');
     }
-  };
-
-  const calculateImprovementRate = (interviews) => {
-    if (interviews.length <= 1) return 0;
-    
-    const scores = interviews
-      .map(interview => parseInt(interview.rating || '0'))
-      .sort((a, b) => a - b);
-    
-    const improvement = ((scores[scores.length - 1] - scores[0]) / scores[0]) * 100;
-    return Math.round(improvement);
   };
 
   useEffect(() => {

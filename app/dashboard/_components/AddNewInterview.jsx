@@ -10,13 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { chatSession } from "@/utils/GeminiAIModal";
 import { LoaderCircle, Sparkles } from "lucide-react";
-import { MockInterview } from "@/utils/schema";
-import { v4 as uuidv4 } from 'uuid';
-import { db } from "@/utils/db";
-import { useUser } from "@clerk/nextjs";
-import moment from "moment";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -54,7 +48,6 @@ function AddNewInterview() {
   const [jobDescription, setJobDescription] = useState("");
   const [jobExperience, setJobExperience] = useState("");
   const [loading, setLoading] = useState(false);
-  const { user } = useUser();
   const router = useRouter();
 
   // Auto-suggest tech stack based on job role
@@ -70,30 +63,16 @@ function AddNewInterview() {
     e.preventDefault();
     setLoading(true);
   
-    const inputPrompt = `Job position: ${jobPosition}, Job Description: ${jobDescription}, Years of Experience: ${jobExperience}.
-    Generate 5 interview questions and answers in JSON format.`;
-  
     try {
-      const result = await chatSession.sendMessage(inputPrompt);
-      const responseText = await result.response.text();
-      
-      const cleanedResponse = responseText.replace(/```json\n?|```/g, '').trim();
-      
-      const mockResponse = JSON.parse(cleanedResponse);
-      
-      const res = await db.insert(MockInterview)
-        .values({
-          mockId: uuidv4(),
-          jsonMockResp: JSON.stringify(mockResponse),
-          jobPosition: jobPosition,
-          jobDesc: jobDescription,
-          jobExperience: jobExperience,
-          createdBy: user?.primaryEmailAddress?.emailAddress,
-          createdAt: moment().format('DD-MM-YYYY'),
-        }).returning({ mockId: MockInterview.mockId });
+      const generated = await fetch('/api/generate-questions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jobPosition, jobDescription, jobExperience }) });
+      const generatedData = await generated.json();
+      if (!generated.ok) throw new Error(generatedData.message || 'Failed to generate interview questions');
+      const created = await fetch('/api/interviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonMockResp: generatedData.questions, jobPosition, jobDesc: jobDescription, jobExperience }) });
+      const interview = await created.json();
+      if (!created.ok) throw new Error(interview.message || 'Failed to create interview');
       
       toast.success('Interview questions generated successfully!');
-      router.push(`dashboard/interview/${res[0]?.mockId}`);
+      router.push(`/dashboard/interview/${interview.mockId}`);
     } catch (error) {
       console.error("Error generating interview:", error);
       toast.error('Failed to generate interview questions.');

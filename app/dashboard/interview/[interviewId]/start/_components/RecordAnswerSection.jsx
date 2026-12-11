@@ -3,11 +3,6 @@ import { Button } from "@/components/ui/button";
 import React, { useEffect, useState, useRef } from "react";
 import { Mic, StopCircle, Loader2, Camera, CameraOff } from "lucide-react";
 import { toast } from "sonner";
-import { chatSession } from "@/utils/GeminiAIModal";
-import { db } from "@/utils/db";
-import { UserAnswer } from "@/utils/schema";
-import { useUser } from "@clerk/nextjs";
-import moment from "moment";
 
 const RecordAnswerSection = ({ 
   mockInterviewQuestion, 
@@ -16,7 +11,6 @@ const RecordAnswerSection = ({
   onAnswerSave,
 }) => {
   const [userAnswer, setUserAnswer] = useState("");
-  const { user } = useUser();
   const [loading, setLoading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [webcamEnabled, setWebcamEnabled] = useState(false);
@@ -24,7 +18,6 @@ const RecordAnswerSection = ({
   const webcamRef = useRef(null);
 
   useEffect(() => {
-    // Speech recognition setup (previous code remains the same)
     if (typeof window !== "undefined" && 'webkitSpeechRecognition' in window) {
       recognitionRef.current = new window.webkitSpeechRecognition();
       const recognition = recognitionRef.current;
@@ -55,6 +48,11 @@ const RecordAnswerSection = ({
         setIsRecording(false);
       };
     }
+    return () => {
+      recognitionRef.current?.stop();
+      const tracks = webcamRef.current?.srcObject?.getTracks();
+      tracks?.forEach((track) => track.stop());
+    };
   }, []);
 
   const EnableWebcam = async () => {
@@ -97,7 +95,6 @@ const RecordAnswerSection = ({
   };
 
   const UpdateUserAnswer = async () => {
-    // (previous answer saving logic remains the same)
     if (!userAnswer.trim()) {
       toast.error("Please provide an answer");
       return;
@@ -106,24 +103,23 @@ const RecordAnswerSection = ({
     setLoading(true);
 
     try {
-      const feedbackPrompt = `Question: ${mockInterviewQuestion[activeQuestionIndex]?.question}, User Answer: ${userAnswer}. Please give a rating out of 10 and feedback on improvement in JSON format { "rating": <number>, "feedback": <text> }`;
-      
-      const result = await chatSession.sendMessage(feedbackPrompt);
-      const mockJsonResp = result.response.text().replace(/```json|```/g, '').trim();
-      const JsonfeedbackResp = JSON.parse(mockJsonResp);
+      const question = mockInterviewQuestion[activeQuestionIndex];
+      const evaluationResponse = await fetch('/api/evaluate-answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: question?.question, correctAns: question?.answer, userAns: userAnswer }) });
+      const evaluation = await evaluationResponse.json();
+      if (!evaluationResponse.ok) throw new Error(evaluation.message || 'Failed to evaluate answer');
 
       const answerRecord = {
-        mockIdRef: interviewData?.mockId,
-        question: mockInterviewQuestion[activeQuestionIndex]?.question,
-        correctAns: mockInterviewQuestion[activeQuestionIndex]?.answer,
+        mockId: interviewData?.mockId,
+        question: question?.question,
+        correctAns: question?.answer,
         userAns: userAnswer,
-        feedback: JsonfeedbackResp?.feedback,
-        rating: JsonfeedbackResp?.rating,
-        userEmail: user?.primaryEmailAddress?.emailAddress,
-        createdAt: moment().format("DD-MM-YYYY"),
+        feedback: evaluation.feedback?.feedback,
+        rating: evaluation.feedback?.rating,
       };
 
-      await db.insert(UserAnswer).values(answerRecord);
+      const saveResponse = await fetch('/api/answers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(answerRecord) });
+      const saved = await saveResponse.json();
+      if (!saveResponse.ok) throw new Error(saved.message || 'Failed to save answer');
 
       onAnswerSave?.(answerRecord);
 

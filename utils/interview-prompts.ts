@@ -1,0 +1,2 @@
+export const feedbackPrompt = ({ question, correctAns, userAns }: { question: string; correctAns: string; userAns: string }) =>
+  `You are a rigorous technical-interview evaluator. Question: ${question}\nIdeal answer: ${correctAns}\nCandidate answer: ${userAns}\nGive one strength and one concrete improvement. Return only valid JSON in exactly this shape: {"rating": 0, "feedback": "..."}. rating must be an integer from 0 through 10.`;
