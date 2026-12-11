@@ -75,7 +75,7 @@ function AddNewInterview() {
       router.push(`/dashboard/interview/${interview.mockId}`);
     } catch (error) {
       console.error("Error generating interview:", error);
-      toast.error('Failed to generate interview questions.');
+      toast.error(error.message || 'Failed to generate interview questions.');
     } finally {
       setLoading(false);
     }

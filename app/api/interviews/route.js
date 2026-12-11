@@ -6,9 +6,14 @@ import { createInterview, listInterviews } from "@/lib/queries";
 export const runtime = "nodejs";
 
 export async function GET() {
-  const email = await requireUserEmail();
-  if (!email) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-  return NextResponse.json({ interviews: await listInterviews(email) });
+  try {
+    const email = await requireUserEmail();
+    if (!email) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ interviews: await listInterviews(email) });
+  } catch (error) {
+    console.error("List interviews error:", error);
+    return NextResponse.json({ message: "Unable to load interviews. Check the database configuration." }, { status: 500 });
+  }
 }
 
 export async function POST(request) {

@@ -8,9 +8,14 @@ const InterviewList = () => {
     GetInterviewList();
   }, []);
   const GetInterviewList = async () => {
-    const response = await fetch('/api/interviews');
-    const data = await response.json();
-    if (response.ok) setInterviewList(data.interviews);
+    try {
+      const response = await fetch('/api/interviews');
+      const data = await response.json().catch(() => null);
+      if (response.ok && Array.isArray(data?.interviews)) setInterviewList(data.interviews);
+      else console.error(data?.message || 'Unable to load interviews');
+    } catch (error) {
+      console.error('Unable to load interviews:', error);
+    }
   };
   return (
     <div>
