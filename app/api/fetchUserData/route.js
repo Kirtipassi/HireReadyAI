@@ -1,20 +1,14 @@
 import { NextResponse } from 'next/server';
-import { db } from '../../../utils/db'; 
-import { eq } from 'drizzle-orm'; 
-import { UserAnswer } from '../../../utils/schema';  
+import { requireUserEmail } from '@/lib/auth';
+import { getDashboardData } from '@/lib/queries';
+
+export const runtime = 'nodejs';
 
 export async function POST(request) {
     try {
-        const { userEmail } = await request.json();
-
-        const userAnswers = await db
-            .select()
-            .from(UserAnswer)
-            .where(eq(UserAnswer.userEmail, userEmail));
-
-        return NextResponse.json({ 
-            userAnswers: userAnswers.length > 0 ? userAnswers : [] 
-        }, { status: 200 });
+        const email = await requireUserEmail();
+        if (!email) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+        return NextResponse.json(await getDashboardData(email));
 
     } catch(err) {
         console.error('Fetch error:', err);
