@@ -144,7 +144,7 @@ function Dashboard() {
         <h2 className="text-xl sm:text-2xl font-semibold text-gray-800 mb-6">
           Interview History
         </h2>
-        <InterviewList interviews={interviewData} />
+        <InterviewList />
       </div>
     </div>
   );
